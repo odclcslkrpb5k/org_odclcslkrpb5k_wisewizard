@@ -1,0 +1,1 @@
+sed -i 's/if (v.endsWith("%")) it \* (if (across) size.first else size.second) else it/it/' core/src/main/kotlin/org/odclcslkrpb5k/wisewizard/core/svg/Walk.kt

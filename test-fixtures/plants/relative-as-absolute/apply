@@ -1,0 +1,1 @@
+sed -i 's/        val rel = command.isLowerCase()/        val rel = command.isUpperCase()/' core/src/main/kotlin/org/odclcslkrpb5k/wisewizard/core/svg/Pen.kt

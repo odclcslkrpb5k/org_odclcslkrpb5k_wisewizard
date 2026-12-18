@@ -1,0 +1,1 @@
+sed -i 's/?: fail("no gradient ${c.id}")/?: Painted.Nothing/' core/src/main/kotlin/org/odclcslkrpb5k/wisewizard/core/svg/Walk.kt
