@@ -8,32 +8,66 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import kotlin.random.Random
 import org.odclcslkrpb5k.wisewizard.adapters.ArtFiles
+import org.odclcslkrpb5k.wisewizard.adapters.ProgressStore
+import org.odclcslkrpb5k.wisewizard.adapters.Speaker
 import org.odclcslkrpb5k.wisewizard.adapters.Voice
+import org.odclcslkrpb5k.wisewizard.core.Adventure
+import org.odclcslkrpb5k.wisewizard.core.Director
 import org.odclcslkrpb5k.wisewizard.core.Outcome
+import org.odclcslkrpb5k.wisewizard.core.Stage
+import org.odclcslkrpb5k.wisewizard.core.Stagehands
+import org.odclcslkrpb5k.wisewizard.core.Tone
 
 /**
- * Wise Wizard's trial, full screen: the game's art read on the disk thread and shown by the game's
- * own painter, and the tablet's voice saying test words. (The game itself comes next.)
+ * Wise Wizard, full screen. The art and her progress are read on the disk thread, then the map
+ * shows; progress is saved there each time a puzzle is solved.
  */
 class MainActivity : Activity() {
-    private val view by lazy { TrialView(this) }
-    private val voice by lazy { Voice(this) }
+    private val view by lazy { PlayView(this) }
+    private var voice: Voice? = null
+    private var speaker: Speaker? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(view)
-        view.say = { voice.say(it) }
-        val art = ArtFiles(assets)
+        // The voice takes a moment to start: begun first, it is ready by the first word.
+        val says = Voice(this)
+        voice = says
+        val sounds = Speaker()
+        speaker = sounds
+        // Made when first used, on the disk thread: finding the folder already reads the disk.
+        val store by lazy { ProgressStore(filesDir) }
+        val files = ArtFiles(assets)
+        val screen = resources.displayMetrics
+        val scale = minOf(screen.widthPixels / Stage.WIDTH, screen.heightPixels / Stage.HEIGHT)
+        val hands =
+            object : Stagehands {
+                override fun say(words: String) = says.say(words)
+
+                override fun play(tone: Tone) = sounds.play(tone)
+
+                override fun keep(adventure: Adventure) = disk.execute { store.save(adventure) }
+            }
+        // A fixed game only for a launch with the seed extra (adb: the emulator scenarios).
+        val random =
+            if (intent.hasExtra(SEED)) Random(intent.getLongExtra(SEED, 0)) else Random.Default
         disk.execute {
-            val drawings = PIECES.mapNotNull { (art.load(it) as? Outcome.Ok)?.value }
-            main.post { if (!isDestroyed) view.show(drawings) }
+            val drawings =
+                files.names().mapNotNull { n ->
+                    (files.load(n) as? Outcome.Ok)?.let { n to it.value }
+                }
+            val art = Art(drawings.toMap(), scale)
+            val start = store.load()
+            main.post { if (!isDestroyed) view.begin(Director(start, random, hands), art) }
         }
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        voice.release()
+        voice?.release()
+        speaker?.release()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -46,9 +80,10 @@ class MainActivity : Activity() {
     }
 
     private companion object {
-        val PIECES = listOf("wizard-sheet", "gorge", "cavern", "hall")
+        /** `adb shell am start -n org.odclcslkrpb5k.wisewizard/.MainActivity --el seed 7` */
+        const val SEED = "seed"
 
-        /** The one thread that reads the art, in the order asked. */
+        /** The one thread that reads the art and reads and writes her progress, in order. */
         val disk: ExecutorService = Executors.newSingleThreadExecutor()
         val main = Handler(Looper.getMainLooper())
     }

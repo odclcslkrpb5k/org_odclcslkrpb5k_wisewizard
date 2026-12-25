@@ -1,0 +1,1 @@
+sed -i '/hands.keep(adventure)/d' core/src/main/kotlin/org/odclcslkrpb5k/wisewizard/core/Director.kt

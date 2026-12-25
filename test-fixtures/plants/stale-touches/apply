@@ -1,0 +1,1 @@
+sed -i 's/BRIDGE_Y = 592f/BRIDGE_Y = 560f/' core/src/main/kotlin/org/odclcslkrpb5k/wisewizard/core/Stage.kt

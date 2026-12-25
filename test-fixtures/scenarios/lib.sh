@@ -16,7 +16,12 @@ tap() { adb shell input tap "$1" "$2"; }
 capture() {
   adb exec-out screencap -p >"$OUT_DIR/$1.png"
   adb exec-out screencap >"$OUT_DIR/$1.raw"
-  raw=$OUT_DIR/$1.raw
+  measured "$OUT_DIR/$1.raw"
+}
+
+# Takes the raw capture $1 as the one to check, its header measured.
+measured() {
+  raw=$1
   stale=0
   header=$(($(stat -c %s "$raw") - width * height * 4))
   [ "$header" -ge 12 ] && [ "$header" -le 16 ] || { echo "scenario: unexpected capture size"; exit 1; }
@@ -92,14 +97,14 @@ wait_for() {
   local what=$1 i
   shift
   for i in $(seq 1 40); do
-    capture waiting
+    glance
     "$@" && return 0
     # Every few looks, a system dialog in the way is dismissed.
     [ $((i % 4)) -eq 0 ] && unfreeze
     sleep 0.5
   done
   echo "scenario: $what did not appear within 20 s"
-  cp "$OUT_DIR/waiting.png" "$OUT_DIR/timeout.png"
+  capture timeout
   # The scenario's own log, for the reason: a timeout would otherwise leave the previous one's.
   command adb logcat -d >"$OUT_DIR/logcat.txt"
   grep -E "AndroidRuntime|Process: $pkg|Fatal signal|ANR in $pkg|StrictMode|Displayed $pkg|START u0" "$OUT_DIR/logcat.txt" | tail -15
@@ -144,8 +149,7 @@ tilt() { adb emu sensor set acceleration "$1:$2:$3" >/dev/null; }
 # A quick capture, the raw pixels only (no picture to look at): for polling short moments.
 glance() {
   adb exec-out screencap >"$OUT_DIR/glance.raw"
-  raw=$OUT_DIR/glance.raw
-  stale=0
+  measured "$OUT_DIR/glance.raw"
 }
 
 # Polls quick captures for up to $1 seconds until the check after it passes: for moments whose

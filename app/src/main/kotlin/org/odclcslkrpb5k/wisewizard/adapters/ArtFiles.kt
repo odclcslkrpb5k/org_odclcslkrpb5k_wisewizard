@@ -13,6 +13,15 @@ import org.odclcslkrpb5k.wisewizard.core.svg.Svg
  * Disk thread only.
  */
 class ArtFiles(private val assets: AssetManager) {
+    /** The names of every piece there is. */
+    fun names(): List<String> =
+        try {
+            assets.list("art").orEmpty().map { it.removeSuffix(".svg") }
+        } catch (e: IOException) {
+            Log.w(TAG, "no art: ${e.javaClass.simpleName}")
+            emptyList()
+        }
+
     fun load(name: String): Outcome<Drawing, String> {
         val text =
             try {

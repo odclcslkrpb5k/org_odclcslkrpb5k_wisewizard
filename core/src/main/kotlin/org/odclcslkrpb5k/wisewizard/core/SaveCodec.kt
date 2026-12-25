@@ -9,6 +9,7 @@ package org.odclcslkrpb5k.wisewizard.core
  *     card <item> <box> <due> <right> <wrong>        (of the skill above it)
  *     made <word>
  *     cleared <place>
+ *     stands <word> <x> <y>                          (moved in the garden)
  *
  * Items, skills and places this version does not know are left out; anything malformed is an error
  * value, never an exception (BD-1): the game then starts afresh rather than crash.
@@ -26,6 +27,7 @@ object SaveCodec {
         }
         for (w in a.made) appendLine("made $w")
         for (p in a.cleared) appendLine("cleared $p")
+        for ((w, s) in a.arranged) appendLine("stands $w ${s.x.toInt()} ${s.y.toInt()}")
     }
 
     fun decode(text: String): Outcome<Adventure, String> {
@@ -49,6 +51,7 @@ object SaveCodec {
                 w.first() == "card" && w.size == CARD_WORDS -> card(w)
                 w.first() == "made" && w.size == 2 -> made(w[1])
                 w.first() == "cleared" && w.size == 2 -> cleared(w[1])
+                w.first() == "stands" && w.size == STANDS_WORDS -> stands(w)
                 else -> false
             }
 
@@ -79,6 +82,17 @@ object SaveCodec {
             return true
         }
 
+        private fun stands(w: List<String>): Boolean {
+            val x = w[2].toIntOrNull()?.takeIf { it in 0..Stage.WIDTH.toInt() }
+            val y = w.last().toIntOrNull()?.takeIf { it in 0..Stage.HEIGHT.toInt() }
+            if (x == null || y == null) return false
+            if (w[1] in Lessons.levels(Skill.SPELLING).flatten()) {
+                val spot = Spot(x.toFloat(), y.toFloat(), 1f)
+                adventure = adventure.copy(arranged = adventure.arranged + (w[1] to spot))
+            }
+            return true
+        }
+
         private fun cleared(name: String): Boolean {
             val p = Place.entries.firstOrNull { it.name == name }
             if (p != null) adventure = adventure.copy(cleared = adventure.cleared + p)
@@ -92,6 +106,7 @@ object SaveCodec {
     }
 
     private const val SKILL_WORDS = 4
+    private const val STANDS_WORDS = 4
     private const val CARD_WORDS = 6
     private const val SHOWN = 40
 }

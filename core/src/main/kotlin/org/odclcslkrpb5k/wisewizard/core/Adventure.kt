@@ -68,8 +68,9 @@ data class Visit(val place: Place, val round: Int, val puzzle: Puzzle)
 
 /**
  * One child's whole game: how each skill is going, the things she has [made] by spelling them (her
- * garden's), the places [cleared], and where she is ([visit], or on the map). A place takes
- * [ROUNDS] puzzles; clearing it opens the next, and any open place may be played again.
+ * garden's, [arranged] as she likes), the places [cleared], and where she is ([visit], or on the
+ * map). A place takes [ROUNDS] puzzles; clearing it opens the next, and any open place may be
+ * played again.
  */
 data class Adventure(
     val practice: Map<Skill, Practice> =
@@ -77,7 +78,12 @@ data class Adventure(
     val made: Set<String> = emptySet(),
     val cleared: Set<Place> = emptySet(),
     val visit: Visit? = null,
+    val arranged: Map<String, Spot> = emptyMap(),
 ) {
+    /** Where to go next: the first open place not cleared, or null once all are. */
+    val ahead: Place?
+        get() = Place.entries.firstOrNull { it !in cleared && isOpen(it) }
+
     fun of(skill: Skill): Practice = practice.getValue(skill)
 
     fun isOpen(place: Place): Boolean =

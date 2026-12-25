@@ -1,0 +1,43 @@
+tap 396 324
+drag 818 1094 969 736
+slipped
+drag 1103 1094 969 736
+drag 1245 1094 1113 748
+drag 960 1094 1257 736
+solved 0
+drag 960 1094 969 736
+drag 1245 1094 1113 748
+drag 818 1094 1257 736
+solved 1
+drag 1245 1094 969 736
+drag 960 1094 1113 748
+drag 818 1094 1257 736
+solved 2
+enter cavern
+tap 960 276
+drag 711 1094 1188 772
+drag 1352 1094 1404 772
+solved 0
+tap 91 91
+enter forest
+tap 1524 324
+tap 1056 240
+solved 0
+tap 91 91
+enter hall
+tap 1524 720
+tap 1138 1094
+solved 0
+tap 91 91
+enter tavern
+tap 960 672
+drag 1103 1094 912 381
+drag 1245 1094 1056 381
+drag 960 1094 1200 381
+solved 0
+tap 91 91
+enter sky
+tap 396 720
+tap 1020 300
+solved 0
+tap 91 91

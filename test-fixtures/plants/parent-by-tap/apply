@@ -1,0 +1,1 @@
+sed -i 's/PARENT_HOLD: Float = 3f/PARENT_HOLD: Float = 0f/' core/src/main/kotlin/org/odclcslkrpb5k/wisewizard/core/Director.kt

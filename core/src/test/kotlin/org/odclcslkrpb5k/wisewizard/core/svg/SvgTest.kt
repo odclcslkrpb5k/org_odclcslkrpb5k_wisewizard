@@ -10,7 +10,12 @@ import io.kotest.property.checkAll
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.hypot
+import org.odclcslkrpb5k.wisewizard.core.Lessons
 import org.odclcslkrpb5k.wisewizard.core.Outcome
+import org.odclcslkrpb5k.wisewizard.core.Place
+import org.odclcslkrpb5k.wisewizard.core.Pose
+import org.odclcslkrpb5k.wisewizard.core.Skill
+import org.odclcslkrpb5k.wisewizard.core.Stage
 
 /** [o]'s value, or a failure saying what it was instead. */
 private fun <T> ok(o: Outcome<T, String>): T =
@@ -53,7 +58,7 @@ class SvgTest :
         }
 
         "no file, however cut short or garbled, throws: it is read or it is an error" {
-            val source = File(ART, "cavern.svg").readText()
+            val source = File(ART, "bg-cavern.svg").readText()
             checkAll(200, Arb.int(0, source.length)) { n ->
                 val r = Svg.read(source.take(n))
                 check(r is Outcome.Ok || r is Outcome.Err)
@@ -134,15 +139,27 @@ class SvgTest :
         }
 
         "every piece of the game's art reads, all of it, its gradients and clips found" {
-            for (name in listOf("wizard-sheet", "gorge", "cavern", "hall")) {
-                val d = (Svg.read(File(ART, "$name.svg").readText()) as? Outcome.Ok)?.value
-                checkNotNull(d) {
-                    "$name did not read: ${Svg.read(File(ART, "$name.svg").readText())}"
-                }
-                check(d.items.size > 100) { "$name: ${d.items.size} items" }
-                check(d.items.any { it.fill is Paint.Shade }) { "$name has no gradients" }
+            val files = checkNotNull(ART.listFiles()).filter { it.extension == "svg" }
+            check(files.size >= 60) { "only ${files.size} pieces" }
+            for (f in files) check(ok(Svg.read(f.readText())).items.isNotEmpty()) {
+                "${f.name} is empty"
             }
-            val hall = ok(Svg.read(File(ART, "hall.svg").readText()))
+            for (place in Place.entries) {
+                val d = ok(Svg.read(File(ART, "bg-${place.name.lowercase()}.svg").readText()))
+                check(d.width == Stage.WIDTH && d.height == Stage.HEIGHT)
+                check(d.items.size > 25 && d.items.any { it.fill is Paint.Shade }) {
+                    "$place is bare"
+                }
+            }
+            for (w in Lessons.levels(Skill.SPELLING).flatten()) check(
+                File(ART, "thing-$w.svg").exists()
+            ) {
+                "no $w"
+            }
+            for (p in Pose.entries) check(File(ART, "wizard-${p.name.lowercase()}.svg").exists()) {
+                "no $p"
+            }
+            val hall = ok(Svg.read(File(ART, "bg-hall.svg").readText()))
             check(hall.items.count { it.clips.isNotEmpty() } > 5) {
                 "the dragon's parts lost their clips"
             }

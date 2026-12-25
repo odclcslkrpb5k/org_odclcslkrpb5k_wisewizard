@@ -6,17 +6,8 @@ export LC_ALL=C
 root=$(cd "$(dirname "$0")/../.." && pwd)
 dir=$root/test-fixtures/plants
 mapfile -t names < <(if [ $# -gt 0 ]; then printf '%s\n' "$@"; else ls "$dir"; fi)
-out=$(mktemp -d)
-# Several plants at a time: each already has its own copy of the tree and its own output, so they
-# share nothing. As many as the memory allows (about 5 GB each while Gradle runs), three at most.
-free=$(awk '/MemAvailable/ { print int($2 / 1048576) }' /proc/meminfo)
-most=$((free / 5))
-[ "$most" -le 3 ] || most=3
-[ "$most" -ge 1 ] || most=1
-
-# Plants one bug and checks it is refused; what it says goes to its own file, its verdict last.
-one() {
-  local name=$1 failed=0 plant work before after expect log status
+failed=0
+for name in "${names[@]}"; do
   plant=$dir/$name
   work=$(mktemp -d)
   # The copy has its own build directory, so no plant reads another tree's output (TS-8).
@@ -25,7 +16,7 @@ one() {
   (cd "$work" && bash "$plant/apply")
   after=$(cd "$work" && find . -type f -not -path './test-fixtures/plants/*' -printf '%m %p\n' -exec sha256sum {} + | sort)
   if [ "$before" = "$after" ]; then
-    echo "PLANT $name: apply changed nothing"; rm -rf "$work"; return 1
+    echo "PLANT $name: apply changed nothing"; failed=1; rm -rf "$work"; continue
   fi
   expect=$(cat "$plant/expect")
   log=$work.log
@@ -43,25 +34,5 @@ one() {
     echo "PLANT $name: failed for another reason (expected /$expect/):"; tail -30 "$log"; failed=1
   fi
   rm -rf "$work" "$log"
-  return "$failed"
-}
-
-for name in "${names[@]}"; do
-  while [ "$(jobs -rp | wc -l)" -ge "$most" ]; do wait -n || true; done
-  # In its own process with errexit on, as each plant ran before; no verdict file means it broke.
-  (
-    trap 'echo $? >"$out/$name.rc"' EXIT
-    one "$name"
-  ) >"$out/$name.log" 2>&1 &
 done
-wait || true
-failed=0
-for name in "${names[@]}"; do
-  cat "$out/$name.log"
-  [ "$(cat "$out/$name.rc" 2>/dev/null || echo none)" = 0 ] || {
-    failed=1
-    grep -q "^PLANT $name:" "$out/$name.log" || echo "PLANT $name: broke before its verdict"
-  }
-done
-rm -rf "$out"
 exit "$failed"

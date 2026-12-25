@@ -61,7 +61,7 @@ class PuzzlesTest :
                     else i.map { listOf(it) }
                 val opened = tries.map { t -> t.fold(d) { door, k -> door.place(k) } }
                 opened.count { it.done } shouldBe 1
-                opened.filter { !it.done }.forEach { check(it.misses == 1 && it.placed.isEmpty()) }
+                opened.filter { !it.done }.forEach { check(it.misses in 1..2) }
             }
         }
 
@@ -70,6 +70,18 @@ class PuzzlesTest :
             d.place(0).place(1).done shouldBe true
             d.place(1).place(0).done shouldBe true
             d.place(0).place(0).placed shouldBe listOf(0)
+        }
+
+        "a stone nothing completes floats back at once; after two misses the right ones glimmer" {
+            val d = Door(Fact(2, 2, adding = true), listOf(4, 2, 7, 2))
+            val once = d.place(0)
+            check(once.placed.isEmpty() && once.misses == 1 && once.glimmer == null)
+            val twice = once.place(2)
+            twice.glimmer shouldBe 1
+            twice.place(1).glimmer shouldBe 3
+            twice.place(1).place(3).done shouldBe true
+            val away = Door(Fact(9, 2, adding = false), listOf(5, 2, 3, 1)).place(0).place(2)
+            away.glimmer shouldBe 1
         }
 
         "a choice always ends well: wrong ones drift off, the right one ends it" {

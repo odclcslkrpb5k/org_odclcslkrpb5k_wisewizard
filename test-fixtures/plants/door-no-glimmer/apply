@@ -1,0 +1,1 @@
+sed -i 's/misses < Spell.HELP_AFTER/misses < 99/' core/src/main/kotlin/org/odclcslkrpb5k/wisewizard/core/Puzzles.kt

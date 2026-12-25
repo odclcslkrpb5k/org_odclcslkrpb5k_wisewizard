@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# A game played by touch, from a fixed seed (the touches are worked out, and kept right, by the core
+# test TouchesTest): a place not open yet stays shut; the gorge, with one slip, through its three
+# rounds, each star lighting; what was made and cleared is saved, survives a restart, and opens the
+# next place. Then, from a save with everything open, one puzzle in each other place (each from a fresh launch, so the seed starts over); the garden;
+# and the parent's page behind a long hold of the corner. Every screen is captured to be looked at.
+set -euo pipefail
+. "$(dirname "$0")/lib.sh"
+PARCHMENT="243 226 188"
+GOLD="255 213 79"
+touches=$(dirname "$0")/play.touches
+progress() { command adb shell run-as $pkg cat files/progress/adventure.txt 2>/dev/null | tr -d '\r'; }
+launch() {
+  adb shell am force-stop $pkg
+  adb shell am start -W -n $pkg/.MainActivity --el seed 7 >/dev/null
+  wait_for "the map" colored 12 1176 $PARCHMENT
+}
+gone() { ! colored 12 1176 $PARCHMENT; }
+# Plays the lines of the touches from standard input (kept from adb, which would swallow them); captures are named $1-...
+play() {
+  local place=$1 entered= what a b c d x
+  while read -r what a b c d <&3; do
+    case $what in
+      enter)
+        place=$a entered=
+        launch
+        ;;
+      tap)
+        tap "$a" "$b"
+        # a tap on the map or its button changes the screen: the next touch waits for it
+        if [ "$a $b" = "91 91" ]; then wait_for "the map again" colored 12 1176 $PARCHMENT; else
+          wait_for "$place" gone
+          # on entering only: a later tap is the answer, captured once solved
+          [ -n "$entered" ] || capture "$place"
+          entered=yes
+        fi
+        ;;
+      drag) adb shell input swipe "$a" "$b" "$c" "$d" 250 ;;
+      slipped) capture "$place-slip"; sleep 1 ;;
+      solved)
+        x=$((1670 + a * 79))
+        wait_for "round $a's star in $place" in_box $((x - 8)) 72 $((x + 8)) 88 $GOLD
+        # the gorge's last star: he walks over the mended bridge, a little later
+        if [ "$place-$a" = gorge-2 ]; then sleep 1.6; else sleep 0.4; fi
+        capture "$place-solved-$a"
+        # the next puzzle, or the map, before the next touch (the hint is hidden while one is solved)
+        [ "$place" != gorge ] || [ "$a" = 2 ] || wait_for "the next puzzle" colored 530 380 255 253 244
+        ;;
+    esac
+  done 3<&0 </dev/null
+}
+launch
+capture map-new
+tap 396 720
+sleep 1
+capture map-shut
+colored 12 1176 $PARCHMENT || { echo "scenario: a shut place opened"; exit 1; }
+sed '/^enter/,$d' "$touches" | play gorge
+wait_for "the map after the gorge" colored 12 1176 $PARCHMENT
+capture map-cleared
+saved=$(progress)
+grep -qx "cleared GORGE" <<<"$saved" && [ "$(grep -c '^made ' <<<"$saved")" = 3 ] ||
+  { echo "scenario: the gorge was not saved:"; echo "$saved"; exit 1; }
+launch
+in_box 566 224 602 250 $GOLD || { echo "scenario: the gorge's star did not survive a restart"; exit 1; }
+adb shell am force-stop $pkg
+{
+  echo "wisewizard 1"
+  printf 'made %s\n' cat sun hat bed cup dog pig hen bug fox key star tree lamp boat frog fish drum moon ship \
+    bridge castle dragon rocket candle rabbit flower ladder basket pumpkin
+  printf 'cleared %s\n' GORGE CAVERN FOREST HALL TAVERN SKY
+} | command adb shell "run-as $pkg sh -c 'cat > files/progress/adventure.txt'"
+sed -n '/^enter/,$p' "$touches" | play none
+capture map-all
+tap 960 1032
+wait_for "the garden" gone
+capture garden
+adb shell input swipe 744 804 1500 1100 300
+sleep 0.2
+capture garden-moved
+tap 91 91
+wait_for "the map" colored 12 1176 $PARCHMENT
+hold 91 91 4500
+wait_for "the parent's page" in_box 60 40 130 60 $GOLD
+capture parent
+# The emulator has no voice: its warnings are expected, and nothing else is.
+if adb logcat -d | grep -qE " W Voice +:"; then no_errors 'Voice +: (not ready to say a word|no English voice|text-to-speech did not start)' || exit 1; else no_errors; fi
+echo "scenario play: the gorge played through and kept; every place, the garden and the parent's page shown"

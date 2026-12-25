@@ -84,8 +84,10 @@ data class Choice(
 /**
  * A number door for [fact]. Adding: it shows the total, and two [stones] that make it go in its two
  * sockets, either way round. Taking away: it shows the first number and what must be left, and the
- * one stone to knock off goes in its single socket. A wrong set floats back and counts a miss.
- * Whatever makes the number true opens it; the stones offered allow one way only.
+ * one stone to knock off goes in its single socket. A wrong set floats back and counts a miss, and
+ * so does a first stone that none of the others can complete, at once. After [Spell.HELP_AFTER]
+ * misses the next right stone glimmers. Whatever makes the number true opens it; the stones offered
+ * allow one way only.
  */
 data class Door(
     val fact: Fact,
@@ -101,10 +103,24 @@ data class Door(
     fun place(index: Int): Door {
         if (done || index !in stones.indices || index in placed) return this
         val now = placed + index
-        if (now.size < sockets) return copy(placed = now)
-        return if (opens(now.map { stones[it] })) copy(placed = now, done = true)
+        val whole = now.size == sockets
+        val fits = if (whole) opens(now.map { stones[it] }) else partner(index) != null
+        return if (fits) copy(placed = now, done = whole)
         else copy(placed = emptyList(), misses = misses + 1)
     }
+
+    /** The stone that makes the total with the one at [index], or null. */
+    private fun partner(index: Int): Int? =
+        stones.indices.firstOrNull { it != index && stones[it] + stones[index] == fact.answer }
+
+    /** The stone to glimmer, once she seems stuck. */
+    val glimmer: Int?
+        get() {
+            if (done || misses < Spell.HELP_AFTER) return null
+            val first = placed.firstOrNull()
+            return if (first != null) partner(first)
+            else stones.indexOf(if (fact.adding) fact.a else fact.b)
+        }
 
     private fun opens(put: List<Int>): Boolean =
         if (fact.adding) put.sum() == fact.answer else fact.a - put.single() == fact.answer
