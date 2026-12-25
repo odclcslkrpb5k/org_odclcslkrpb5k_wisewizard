@@ -1,0 +1,1 @@
+sed -i 's/private const val REVIEW_EVERY = 3L/private const val REVIEW_EVERY = 1L/' core/src/main/kotlin/org/odclcslkrpb5k/wisewizard/core/Practice.kt

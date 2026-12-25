@@ -1,0 +1,1 @@
+sed -i 's/known >= minOf(level.size, ENOUGH)/known >= 0/' core/src/main/kotlin/org/odclcslkrpb5k/wisewizard/core/Practice.kt

@@ -1,0 +1,1 @@
+sed -i 's/if (!clash) stones += s/if (s !in stones || clash) stones += s/' core/src/main/kotlin/org/odclcslkrpb5k/wisewizard/core/Puzzles.kt

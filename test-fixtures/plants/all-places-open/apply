@@ -1,0 +1,1 @@
+sed -i 's/Place.entries\[place.ordinal - 1\] in cleared/Place.entries[place.ordinal - 1] !in setOf<Place>()/' core/src/main/kotlin/org/odclcslkrpb5k/wisewizard/core/Adventure.kt

@@ -1,0 +1,1 @@
+sed -i 's/const val HELP_AFTER: Int = 2/const val HELP_AFTER: Int = 99/' core/src/main/kotlin/org/odclcslkrpb5k/wisewizard/core/Puzzles.kt
